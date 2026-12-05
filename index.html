@@ -1,1 +1,528 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>2026 峇里島 6日5夜 互動行程 App</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --bg: #FAF7F2;
+      --card: #FFFFFF;
+      --primary: #0F766E;
+      --primary-light: #CCFBF1;
+      --accent: #EA580C;
+      --accent-light: #FFEDD5;
+      --rain: #2563EB;
+      --rain-light: #DBEAFE;
+      --text: #1E293B;
+      --muted: #64748B;
+      --border: #E2E8F0;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans TC", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.55; padding-bottom: 88px;
+    }
+    /* Header */
+    .hero {
+      background: linear-gradient(135deg, #0F766E 0%, #115E59 60%, #134E4A 100%);
+      color: #fff; padding: 20px 18px 18px;
+      border-bottom-left-radius: 24px; border-bottom-right-radius: 24px;
+      box-shadow: 0 6px 20px rgba(15, 118, 110, 0.22);
+    }
+    .hero-top { max-width: 960px; margin: 0 auto; }
+    .hero-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
+    .hero-badge { background: rgba(255,255,255,0.18); padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .tool-btn {
+      background: #F59E0B; color: #fff; border: none; padding: 6px 12px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+    }
+    .hero h1 { font-size: 22px; font-weight: 800; margin-bottom: 3px; }
+    .hero p { font-size: 12.5px; opacity: 0.9; }
+    .progress-wrap { margin-top: 12px; background: rgba(255,255,255,0.15); border-radius: 999px; height: 8px; overflow: hidden; }
+    .progress-bar { height: 100%; background: #34D399; width: 0%; transition: width 0.3s ease; }
+    .progress-text { font-size: 11px; margin-top: 4px; opacity: 0.9; display: flex; justify-content: space-between; }
+
+    .container { max-width: 960px; margin: 0 auto; padding: 16px; }
+    .tab-section { display: none; }
+    .tab-section.active { display: block; }
+
+    /* Controls */
+    .controls-bar { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+    .day-pills { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+    .day-pills::-webkit-scrollbar { display: none; }
+    .pill {
+      flex: 0 0 auto; border: 1px solid var(--border); background: var(--card); color: var(--text);
+      padding: 7px 13px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .weather-toggle { display: inline-flex; background: #E2E8F0; padding: 4px; border-radius: 12px; align-self: flex-start; }
+    .w-btn { border: none; background: transparent; padding: 6px 11px; border-radius: 8px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; }
+    .w-btn.active { background: #fff; color: var(--text); box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+
+    /* Cards */
+    .day-card, .card {
+      background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
+      margin-bottom: 16px; overflow: hidden; border: 1px solid rgba(226, 232, 240, 0.8);
+    }
+    .card { padding: 16px 18px; }
+    .card h3 { font-size: 15.5px; font-weight: 800; color: var(--primary); margin-bottom: 6px; }
+    .card p { font-size: 13.5px; color: #334155; margin-bottom: 8px; }
+
+    .day-header {
+      display: flex; justify-content: space-between; align-items: center; padding: 14px 16px;
+      background: linear-gradient(90deg, #F0FDFA 0%, #FFFFFF 100%); border-bottom: 1px solid var(--border);
+      flex-wrap: wrap; gap: 8px;
+    }
+    .day-title-group { display: flex; align-items: center; gap: 11px; }
+    .date-badge {
+      background: var(--primary); color: #fff; width: 44px; height: 44px; border-radius: 12px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; line-height: 1.1;
+    }
+    .date-badge .num { font-size: 17px; }
+    .date-badge .wk { font-size: 11px; opacity: 0.9; }
+    .day-title h2 { font-size: 16px; font-weight: 800; }
+    .day-theme { display: inline-block; font-size: 11.5px; font-weight: 600; color: var(--accent); background: var(--accent-light); padding: 2px 9px; border-radius: 999px; margin-top: 2px; }
+    .hotel-mini { font-size: 12px; color: var(--primary); background: var(--primary-light); padding: 5px 10px; border-radius: 8px; font-weight: 600; }
+    .day-body { padding: 14px 16px; }
+    .section-label { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 10px; }
+
+    /* Timeline + Checklist */
+    .timeline { border-left: 2px solid #CBD5E1; margin-left: 8px; padding-left: 16px; margin-bottom: 16px; }
+    .tl-item {
+      position: relative; margin-bottom: 9px; font-size: 13.5px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .tl-item::before {
+      content: ""; position: absolute; left: -22px; top: 7px; width: 10px; height: 10px; border-radius: 50%;
+      background: var(--primary); border: 2px solid #fff; box-shadow: 0 0 0 2px var(--primary-light);
+    }
+    .tl-item.flight::before { background: var(--accent); box-shadow: 0 0 0 2px var(--accent-light); }
+    .chk-label { display: flex; align-items: center; gap: 7px; cursor: pointer; }
+    .chk-label input { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; }
+    .chk-label.done span.txt { text-decoration: line-through; color: var(--muted); }
+    .tl-tag { font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 6px; background: #F1F5F9; color: #475569; }
+
+    /* Plan Boxes */
+    .plan-box { border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+    .plan-box.good { background: #FFFBEB; border: 1px solid #FDE68A; }
+    .plan-box.rain { background: #EFF6FF; border: 1px solid #BFDBFE; }
+    .plan-header { font-weight: 700; font-size: 13.5px; margin-bottom: 9px; }
+    .plan-box.good .plan-header { color: #B45309; }
+    .plan-box.rain .plan-header { color: #1D4ED8; }
+    .spots-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .spot-chip {
+      display: inline-flex; align-items: center; gap: 5px; background: #fff; border: 1px solid rgba(0,0,0,0.09);
+      padding: 6px 10px; border-radius: 10px; font-size: 12.5px; font-weight: 600; color: var(--text); text-decoration: none;
+    }
+    .spot-chip:hover { border-color: var(--primary); color: var(--primary); }
+
+    /* Map Tab */
+    #baliMap { width: 100%; height: 380px; border-radius: 14px; z-index: 1; border: 1px solid var(--border); }
+    .map-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 6px; background: var(--primary); color: #fff;
+      padding: 9px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; text-decoration: none; border: none; cursor: pointer;
+    }
+    .btn-outline {
+      display: inline-flex; align-items: center; gap: 5px; background: #fff; color: var(--primary);
+      border: 1px solid var(--primary); padding: 7px 12px; border-radius: 10px; font-size: 12.5px; font-weight: 700; text-decoration: none; cursor: pointer;
+    }
+    .route-steps { display: grid; gap: 8px; margin-top: 12px; }
+    .route-step {
+      display: flex; justify-content: space-between; align-items: center; background: #F8FAFC;
+      padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); font-size: 13px; gap: 8px;
+    }
+
+    /* Info Grids & Quick Picks */
+    .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .meta-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed var(--border); font-size: 13.5px; gap: 8px; }
+    .meta-row:last-child { border-bottom: none; }
+    .meta-k { color: var(--muted); font-weight: 600; }
+    .meta-v { font-weight: 700; text-align: right; }
+    .quick-picks { background: linear-gradient(135deg, #FFF7ED 0%, #FFEDD5 100%); border: 1px solid #FDBA74; border-radius: var(--radius); padding: 14px 16px; margin-bottom: 14px; }
+    .quick-picks h3 { font-size: 14px; font-weight: 800; color: #9A3412; margin-bottom: 6px; }
+    .pick-list { list-style: none; display: grid; gap: 5px; font-size: 13px; }
+    .pick-list li strong { color: #C2410C; }
+    .tag-area { display: inline-block; font-size: 11px; font-weight: 700; background: var(--primary-light); color: var(--primary); padding: 2px 8px; border-radius: 999px; margin-bottom: 6px; }
+
+    /* Currency Modal */
+    .modal-bg {
+      display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.55); z-index: 200;
+      align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-box { background: #fff; border-radius: 18px; width: 100%; max-width: 380px; padding: 18px; box-shadow: 0 12px 32px rgba(0,0,0,0.2); }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .modal-close { border: none; background: #F1F5F9; width: 30px; height: 30px; border-radius: 50%; font-weight: 800; cursor: pointer; }
+    .conv-input { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 16px; font-weight: 700; margin: 4px 0 10px; }
+    .quick-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .q-chip { border: 1px solid var(--border); background: #F8FAFC; padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .conv-result { background: var(--primary-light); color: var(--primary); padding: 12px; border-radius: 12px; font-size: 18px; font-weight: 800; text-align: center; }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; background: rgba(255,255,255,0.97);
+      border-top: 1px solid var(--border); display: flex; justify-content: space-around;
+      padding: 7px 6px; z-index: 100; box-shadow: 0 -4px 16px rgba(0,0,0,0.05);
+    }
+    .nav-btn {
+      border: none; background: transparent; display: flex; flex-direction: column; align-items: center;
+      gap: 2px; font-size: 10.5px; font-weight: 700; color: var(--muted); cursor: pointer; padding: 4px 10px; border-radius: 10px;
+    }
+    .nav-btn .ico { font-size: 18px; line-height: 1; }
+    .nav-btn.active { color: var(--primary); background: var(--primary-light); }
+
+    @media (min-width: 768px) {
+      .hero h1 { font-size: 26px; }
+      .controls-bar { flex-direction: row; justify-content: space-between; align-items: center; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-top">
+      <div class="hero-bar">
+        <span class="hero-badge">🌴 2026 BALI TRIP APP</span>
+        <button class="tool-btn" onclick="toggleCalc(true)">💱 IDR 匯率機</button>
+      </div>
+      <h1>峇里島 6日5夜 互動行程表</h1>
+      <p>28日(一) – 2日(六) ・ CX783/782 ・ 住宿總計 HKD 2,815.17</p>
+      <div class="progress-wrap"><div class="progress-bar" id="progBar"></div></div>
+      <div class="progress-text"><span id="progText">已完成 0 項行程</span><span>點擊行程即可打勾記錄</span></div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: ITINERARY -->
+    <section id="tab-itinerary" class="tab-section active">
+      <div class="controls-bar">
+        <div class="day-pills" id="dayPills"></div>
+        <div class="weather-toggle">
+          <button class="w-btn active" data-weather="both" onclick="setWeather('both')">🔀 全部</button>
+          <button class="w-btn" data-weather="good" onclick="setWeather('good')">☀️ 晴天</button>
+          <button class="w-btn" data-weather="rain" onclick="setWeather('rain')">🌧️ 雨天</button>
+        </div>
+      </div>
+      <div id="itineraryList"></div>
+    </section>
+
+    <!-- TAB 2: ROUTE MAP -->
+    <section id="tab-map" class="tab-section">
+      <div class="card">
+        <h3>🗺️ 6日5夜 峇里島移動路線圖</h3>
+        <p>由南至北走法超順路：<strong>機場 → Sanur (Day 1–2) → Ubud (Day 3) → Kintamani (Day 4–5) → 機場 (Day 6)</strong>。點擊地圖標記可睇詳情！</p>
+        <div id="baliMap"></div>
+        <div class="map-actions">
+          <a class="btn-primary" target="_blank" rel="noopener"
+             href="https://www.google.com/maps/dir/Ngurah+Rai+International+Airport,+Bali/Naksa+Homestay+Sanur,+Bali/The+Wakanda+Resort+A+Pramana+Experience,+Ubud/The+Casa+Lunamoon,+Kintamani,+Bali/Ngurah+Rai+International+Airport,+Bali">
+            🧭 一鍵開啟 Google Maps 總路線
+          </a>
+          <button class="btn-outline" onclick="fitBaliRoute()">🎯 重置地圖視角</button>
+        </div>
+        <div class="route-steps" id="routeSteps"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: HOT ACTIVITIES -->
+    <section id="tab-explore" class="tab-section">
+      <div class="quick-picks">
+        <h3>🔥 額外熱門活動推介（按你住宿順路篩選）</h3>
+        <p style="font-size:12.5px; color:#9A3412;">唔想只係跟原本清單？以下係 2026 峇里島最受歡迎、而且剛好配合你 Sanur／Ubud／Kintamani 路線嘅體驗：</p>
+      </div>
+      <div class="info-grid" id="exploreList"></div>
+    </section>
+
+    <!-- TAB 4: LOGISTICS -->
+    <section id="tab-logistics" class="tab-section">
+      <div class="info-grid">
+        <div class="card">
+          <h3>✈️ 航班資料 (Cathay Pacific)</h3>
+          <div class="meta-row"><span class="meta-k">去程 (28日 一)</span><span class="meta-v">CX 783 (12:35 – 17:40)</span></div>
+          <div class="meta-row"><span class="meta-k">去程 Lounge</span><span class="meta-v">11:00 Cathay Lounge Lunch</span></div>
+          <div class="meta-row"><span class="meta-k">回程 (2日 六)</span><span class="meta-v">CX 782 (18:50 – 23:55)</span></div>
+          <div class="meta-row"><span class="meta-k">回程 Lounge</span><span class="meta-v">Plaza Premium Lounge</span></div>
+          <div class="meta-row"><span class="meta-k">機票費用</span><span class="meta-v">IDR 12,170,164 (0029)<br>HKD 1,332 (3962) + 66,000 AM</span></div>
+        </div>
+        <div class="card">
+          <h3>🏨 住宿總覽 (Agoda Billy)</h3>
+          <div class="meta-row"><span class="meta-k">28–29日 (2晚)</span><span class="meta-v">Naksa Homestay Sanur<br><small style="color:var(--primary)">HKD 492.39 ・ Sanur 區</small></span></div>
+          <div class="meta-row"><span class="meta-k">30日 (1晚)</span><span class="meta-v">The Wakanda Resort<br><small style="color:var(--primary)">HKD 929.76 ・ Ubud 區 (包下午茶)</small></span></div>
+          <div class="meta-row"><span class="meta-k">31–1日 (2晚)</span><span class="meta-v">The Casa Lunamoon<br><small style="color:var(--primary)">HKD 1,393.02 ・ Kintamani 區</small></span></div>
+          <div class="meta-row"><span class="meta-k">住宿總計</span><span class="meta-v" style="color:var(--accent);font-size:16px;">HKD 2,815.17</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: SHOPPING -->
+    <section id="tab-shopping" class="tab-section">
+      <div class="quick-picks">
+        <h3>⚡ 商場 & Outlet 快速選擇</h3>
+        <ul class="pick-list">
+          <li>✈️ <strong>登機前最後購物：</strong> Mal Bali Galeria（近機場）</li>
+          <li>🏆 <strong>商場只選一間：</strong> Beachwalk Shopping Center（Kuta）</li>
+          <li>✨ <strong>最新最漂亮：</strong> ICON Bali Mall（Sanur，住 Day 1-2 超近）</li>
+          <li>🏷️ <strong>Outlet 首選：</strong> Sira Village（若住 Kuta 怕塞車選 World Brand）</li>
+        </ul>
+      </div>
+      <div class="section-label">🏬 Bali Shopping Mall List</div>
+      <div class="info-grid" id="mallList"></div>
+      <div class="section-label">🏷️ Bali Outlet List</div>
+      <div class="info-grid" id="outletList"></div>
+    </section>
+  </main>
+
+  <!-- CURRENCY MODAL -->
+  <div class="modal-bg" id="calcModal" onclick="if(event.target===this) toggleCalc(false)">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>💱 印尼盾 (IDR) ⇄ 港幣 (HKD)</h3>
+        <button class="modal-close" onclick="toggleCalc(false)">✕</button>
+      </div>
+      <label style="font-size:12px;color:var(--muted);font-weight:700;">輸入印尼盾金額 (IDR)</label>
+      <input type="number" id="idrInput" class="conv-input" value="100000" oninput="calcRate()" />
+      <div class="quick-chips">
+        <button class="q-chip" onclick="setIdr(50000)">50k</button>
+        <button class="q-chip" onclick="setIdr(100000)">100k</button>
+        <button class="q-chip" onclick="setIdr(200000)">200k</button>
+        <button class="q-chip" onclick="setIdr(500000)">500k</button>
+        <button class="q-chip" onclick="setIdr(1000000)">1M</button>
+      </div>
+      <label style="font-size:12px;color:var(--muted);font-weight:700;">參考匯率 (1 HKD = ? IDR)</label>
+      <input type="number" id="rateInput" class="conv-input" value="2050" oninput="calcRate()" style="font-size:14px;" />
+      <div class="conv-result" id="hkdOut">≈ HKD 48.78</div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('itinerary', this)"><span class="ico">📅</span><span>行程</span></button>
+    <button class="nav-btn" onclick="switchTab('map', this)"><span class="ico">🗺️</span><span>路線圖</span></button>
+    <button class="nav-btn" onclick="switchTab('explore', this)"><span class="ico">🔥</span><span>熱門推介</span></button>
+    <button class="nav-btn" onclick="switchTab('logistics', this)"><span class="ico">✈️</span><span>機酒</span></button>
+    <button class="nav-btn" onclick="switchTab('shopping', this)"><span class="ico">🛍️</span><span>購物</span></button>
+  </nav>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const itineraryData = [
+      { day: 1, date: "28", weekday: "一", theme: "出發日 ・ 抵達峇里島", hotel: "Naksa Homestay Sanur", timeline: [
+        { id: "d1-1", tag: "機場", text: "10:35 arrive airport", type: "flight" },
+        { id: "d1-2", tag: "午餐", text: "11:00 Cathay Lounge Lunch" },
+        { id: "d1-3", tag: "航班", text: "CX 783 (12:35 – 17:40)", type: "flight" },
+        { id: "d1-4", tag: "抵達", text: "17:10 arrive airport & 30min to Hotel (~18:00)", type: "flight" },
+        { id: "d1-5", tag: "晚餐", text: "Premium First" }
+      ], goodDay: null, rainyDay: null },
+      { day: 2, date: "29", weekday: "二", theme: "Water Activity Day (Or Shopping)", hotel: "Naksa Homestay Sanur", timeline: [
+        { id: "d2-1", tag: "早餐", text: "Hotel Include Breakfast" }
+      ], goodDay: { title: "Jump Island / Water Activity", spots: [
+        { name: "Water Activity 1", url: "https://maps.app.goo.gl/oNvXKhyTqqSqeLWZA" },
+        { name: "Water Activity 2", url: "https://maps.app.goo.gl/bxJ6TKBwTotid5Xu8" },
+        { name: "Water Park", url: "https://maps.app.goo.gl/LJcuB88ajTX1Egwv9" },
+        { name: "Theme Park", url: "https://maps.app.goo.gl/h8hvhovBE5VrMnT58" },
+        { name: "Restaurant 1", url: "https://maps.app.goo.gl/94Sis2UKKAS2zzqh7" },
+        { name: "Jump Island 1", url: "https://maps.app.goo.gl/nyWkeAyctrLJjnDV6" },
+        { name: "Jump Island 2", url: "https://maps.app.goo.gl/zr5kZsL722jP2BJ99" }
+      ]}, rainyDay: { title: "Training + Shopping", spots: [{ name: "Indoor Training", url: "https://maps.app.goo.gl/ebHizG4Rr7BwiaJi8" }] } },
+      { day: 3, date: "30", weekday: "三", theme: "Activity Day (往 Ubud)", hotel: "The Wakanda Resort (Ubud)", timeline: [
+        { id: "d3-1", tag: "早餐", text: "Hotel Include Breakfast" },
+        { id: "d3-2", tag: "退房", text: "Before 1200 Check Out (Check Out Early)" },
+        { id: "d3-3", tag: "交通", text: "45mins to Hotel (~15:00) & After 14:00 Check In" },
+        { id: "d3-4", tag: "下午茶", text: "Free Hotel Afternoon Tea (3–5pm)" }
+      ], goodDay: { title: "Rice Terrace + Rafting", spots: [
+        { name: "Zoo", url: "https://maps.app.goo.gl/ai6rd6D7yNQqn93G7" },
+        { name: "Waterfall 1", url: "https://maps.app.goo.gl/Yf8E3FSF914rNQeu8" },
+        { name: "Rice Terrace 1", url: "https://maps.app.goo.gl/EwxAHQ4HMqpU9u5z5" },
+        { name: "Rice Terrace 2", url: "https://maps.app.goo.gl/x1Cwx6PPFxxEnMkMA" },
+        { name: "Rice Terrace 3", url: "https://maps.app.goo.gl/b5jGfvdByWomCYnUA" },
+        { name: "Rafting 1", url: "https://maps.app.goo.gl/66tA1TATBgjXS8vf6" },
+        { name: "Rafting 2", url: "https://maps.app.goo.gl/SkBufuvJ4sFW2RTz8" },
+        { name: "Rafting 3", url: "https://maps.app.goo.gl/DjAekckx3AQHFvY2A" },
+        { name: "Rafting 4", url: "https://maps.app.goo.gl/giQ6BSHm7rrJKa4UA" },
+        { name: "ATV 1", url: "https://maps.app.goo.gl/2yCdBwaRmDN43Yh98" }
+      ]}, rainyDay: { title: "Training + Shopping", spots: [{ name: "Indoor Training", url: "https://maps.app.goo.gl/Kt58ZCcFb2gEdqco8" }] } },
+      { day: 4, date: "31", weekday: "四", theme: "Relax Day (往 Kintamani)", hotel: "The Casa Lunamoon (Kintamani)", timeline: [
+        { id: "d4-1", tag: "早餐", text: "Hotel Include Breakfast" },
+        { id: "d4-2", tag: "退房", text: "Before 1200 Check Out" },
+        { id: "d4-3", tag: "交通", text: "60mins to Hotel (~15:00) & After 14:00 Check In" }
+      ], goodDay: { title: "Waterfall + View Point", spots: [
+        { name: "Waterfall 1", url: "https://maps.app.goo.gl/b7ssYYJEmXr5sses8" },
+        { name: "Waterfall 2", url: "https://maps.app.goo.gl/1i2QHzdgUSQgR5Z58" },
+        { name: "View Point 1", url: "https://maps.app.goo.gl/o5j5N2uXSmF7vX2a7" },
+        { name: "View Point 2", url: "https://maps.app.goo.gl/gPmoxLqU1V2eCRSi7" }
+      ]}, rainyDay: { title: "Spa", spots: [] } },
+      { day: 5, date: "1", weekday: "五", theme: "Relax Day ・ 火山日出 & Cafe", hotel: "The Casa Lunamoon (Kintamani)", timeline: [
+        { id: "d5-1", tag: "日出 1", text: "Sunrise Spot 1", url: "https://maps.app.goo.gl/VfAKTtG7iRZh5THe9" },
+        { id: "d5-2", tag: "日出 2", text: "Sunrise Spot 2", url: "https://maps.app.goo.gl/LpzG2VaQu1ybHJLA9" }
+      ], goodDay: { title: "ATV + Cafe", spots: [
+        { name: "ATV 1", url: "https://maps.app.goo.gl/SFuJtuKezR2cPoFNA" },
+        { name: "ATV 2", url: "https://maps.app.goo.gl/cQpEoy2GskTiUq2z9" },
+        { name: "ATV 3", url: "https://maps.app.goo.gl/GbpdNFaeURopzv2h9" },
+        { name: "Cafe 1", url: "https://maps.app.goo.gl/KizCzHCjfzxP4M2b6" },
+        { name: "Cafe 2", url: "https://maps.app.goo.gl/ZGDtw1mFof8nUkfq6" },
+        { name: "Cafe 3", url: "https://maps.app.goo.gl/JfGMfjKiXw2iVKmY9" }
+      ]}, rainyDay: { title: "Spa", spots: [] } },
+      { day: 6, date: "2", weekday: "六", theme: "回程日 ・ Spa & 機場", hotel: "CX782 返港", timeline: [
+        { id: "d6-1", tag: "退房", text: "Before 1200 Check Out" },
+        { id: "d6-2", tag: "交通", text: "120mins to airport" },
+        { id: "d6-3", tag: "機場", text: "16:50 arrive airport & Plaza Premium Lounge", type: "flight" },
+        { id: "d6-4", tag: "航班", text: "CX782 (18:50 – 23:55) ・ Flight meal", type: "flight" }
+      ], goodDay: { title: "Spa & Airport Food", spots: [
+        { name: "Spa 1", url: "https://maps.app.goo.gl/MWN3HVKHnkehBzVW9" },
+        { name: "Spa 2", url: "https://maps.app.goo.gl/kfW6MuLxy2BXtbDn8" },
+        { name: "Airport Food", url: "https://maps.app.goo.gl/YahcG2xzvh4sH9kW6" }
+      ]}, rainyDay: null }
+    ];
+
+    const routePoints = [
+      { step: "1", label: "DPS 峇里島機場 (Day 1 抵達 / Day 6 離開)", lat: -8.7467, lng: 115.1667, note: "CX783 抵達・30mins 往 Sanur", mapUrl: "https://www.google.com/maps/search/?api=1&query=Ngurah+Rai+International+Airport+Bali" },
+      { step: "2", label: "Naksa Homestay Sanur (Day 1–2 住宿)", lat: -8.6949, lng: 115.2617, note: "近 Sanur 海灘、碼頭跳島及 ICON Bali Mall", mapUrl: "https://www.google.com/maps/search/?api=1&query=Naksa+Homestay+Sanur+Bali" },
+      { step: "3", label: "The Wakanda Resort Ubud (Day 3 住宿)", lat: -8.5546, lng: 115.2847, note: "烏布稻田度假村・45mins 車程・近梯田與漂流", mapUrl: "https://www.google.com/maps/search/?api=1&query=The+Wakanda+Resort+A+Pramana+Experience+Bali" },
+      { step: "4", label: "The Casa Lunamoon Kintamani (Day 4–5 住宿)", lat: -8.2825, lng: 115.3622, note: "金塔馬尼火山高原・60mins 車程・睇日出與火山 Cafe", mapUrl: "https://www.google.com/maps/search/?api=1&query=The+Casa+Lunamoon+Kintamani+Bali" }
+    ];
+
+    const exploreData = [
+      { area: "Day 2｜Sanur 出發", title: "🏝️ Nusa Penida 跳島 ＋ 魔鬼魚浮潛", desc: "由 Sanur 碼頭坐快艇約 45 分鐘即達，打卡恐龍懸崖（Kelingking Beach），Manta Point 全年高機率與魔鬼魚同游。", map: "https://www.google.com/maps/search/?api=1&query=Nusa+Penida+Bali", link: "https://www.birdmi.com/top-10-things-to-do-in-bali-2026-guide/", linkText: "2026 攻略" },
+      { area: "Day 3｜Ubud 區", title: "🍳 峇里島傳統烹飪班 / Celuk 銀飾 DIY", desc: "落雨天最佳室內活動！你住嘅 The Wakanda Resort 本身提供稻田旁私人烹飪班，附近 Celuk 村亦可體驗手造銀飾。", map: "https://www.google.com/maps/search/?api=1&query=Celuk+Silver+Village+Bali", link: "https://pramanaexperience.com/hotel-resort/thewakanda-a-pramana-experience/", linkText: "酒店官網" },
+      { area: "Day 4｜Ubud → Kintamani", title: "⛩️ Tirta Empul 聖泉寺淨化體驗", desc: "由 Ubud 轉酒店去 Kintamani 嘅必經順路景點，親身體驗峇里島千年聖泉洗禮，影相非常震撼。", map: "https://www.google.com/maps/search/?api=1&query=Tirta+Empul+Temple+Bali", link: "https://travelguidestip.com/best-things-to-do-bali/", linkText: "景點介紹" },
+      { area: "Day 5｜Kintamani 區", title: "🌋 Mount Batur 火山日出吉普車團", desc: "住 The Casa Lunamoon 已經喺火山區，唔使凌晨由南部出發！坐吉普車睇雲海日出同黑熔岩超輕鬆。", map: "https://www.google.com/maps/search/?api=1&query=Mount+Batur+Kintamani+Bali", link: "https://jnptravel.com/blog/best-things-to-do-bali-indonesia-2026", linkText: "日出貼士" },
+      { area: "南部順遊｜日落必去", title: "🔥 Uluwatu 斷崖廟 ＋ Kecak 火舞", desc: "印度洋懸崖古廟欣賞日落同傳統 Kecak 火舞，完場可順路去金巴蘭海灘食炭烤海鮮。", map: "https://www.google.com/maps/search/?api=1&query=Uluwatu+Temple+Bali", link: "https://destinationlesstravel.com/things-to-do-uluwatu-bali/", linkText: "Uluwatu 指南" }
+    ];
+
+    const malls = [
+      { name: "Beachwalk Shopping Center（Kuta）", desc: "峇里島最值得去的綜合商場。開放式熱帶設計，鄰近 Kuta Beach，國際品牌、餐廳和電影院齊全，適合黃昏購物看日落。" },
+      { name: "ICON Bali Mall（Sanur）", desc: "較新、設計現代，直接連接 Sanur 海灘，最適合住 Sanur（Day 1-2）順道逛。一般營業 10:00–22:00。" },
+      { name: "Living World Denpasar（Denpasar）", desc: "大型現代商場，空間寬敞，家品店、連鎖店和電影院齊全，非常適合雨天或補給日用品。一般營業 10:00–22:00。" },
+      { name: "Mal Bali Galeria（Kuta）", desc: "實用本地大型商場，位置接近機場，最適合登機前最後購物。一般營業 10:00–22:00。" }
+    ];
+
+    const outlets = [
+      { name: "1. Sira Village – Grand Outlet Bali", desc: "位於 Serangan，2026 年 7 月開幕的最新最大戶外濱水 Outlet Village，約 150 間店。營業 10:00–22:00。" },
+      { name: "2. World Brand Factory Outlet", desc: "位於 Kuta／Bypass Ngurah Rai，三層高折扣店（Rip Curl、Billabong、Vans、Converse、Under Armour 等），最高 70% off。營業 09:00–22:00。" },
+      { name: "3. Frenchtoast Premium Factory Outlet", desc: "位於 Ubud Monkey Forest Road，尋寶式 Factory Outlet，適合住 Ubud 時順道逛。" }
+    ];
+
+    let selectedDay = "all", weatherMode = "both", mapInstance = null, routeBounds = null;
+    let checkedState = JSON.parse(localStorage.getItem("bali2026_chk") || "{}");
+
+    function toggleCheck(id) {
+      checkedState[id] = !checkedState[id];
+      localStorage.setItem("bali2026_chk", JSON.stringify(checkedState));
+      renderItinerary();
+      updateProgress();
+    }
+
+    function updateProgress() {
+      const allIds = itineraryData.flatMap(d => d.timeline.map(t => t.id));
+      const done = allIds.filter(id => checkedState[id]).length;
+      const pct = Math.round((done / allIds.length) * 100);
+      document.getElementById("progBar").style.width = pct + "%";
+      document.getElementById("progText").textContent = `已完成 ${done} / ${allIds.length} 項行程 (${pct}%)`;
+    }
+
+    function renderPills() {
+      let html = `<button class="pill ${selectedDay === 'all' ? 'active' : ''}" onclick="selectDay('all')">全部 6 日</button>`;
+      itineraryData.forEach(d => html += `<button class="pill ${selectedDay === d.day ? 'active' : ''}" onclick="selectDay(${d.day})">Day ${d.day} (${d.date}日)</button>`);
+      document.getElementById("dayPills").innerHTML = html;
+    }
+    function selectDay(day) { selectedDay = day; renderPills(); renderItinerary(); }
+    function setWeather(mode) {
+      weatherMode = mode;
+      document.querySelectorAll(".w-btn").forEach(b => b.classList.toggle("active", b.dataset.weather === mode));
+      renderItinerary();
+    }
+
+    function renderItinerary() {
+      const list = selectedDay === "all" ? itineraryData : itineraryData.filter(d => d.day === selectedDay);
+      document.getElementById("itineraryList").innerHTML = list.map(d => {
+        const tlHtml = d.timeline.map(t => {
+          const isDone = !!checkedState[t.id];
+          return `<div class="tl-item ${t.type === 'flight' ? 'flight' : ''}">
+            <label class="chk-label ${isDone ? 'done' : ''}">
+              <input type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleCheck('${t.id}')" />
+              <span class="tl-tag">${t.tag}</span><span class="txt">${t.text}</span>
+            </label>
+            ${t.url ? `<a class="spot-chip" href="${t.url}" target="_blank" rel="noopener">📍地圖</a>` : ''}
+          </div>`;
+        }).join("");
+        const goodHtml = (d.goodDay && (weatherMode === "both" || weatherMode === "good"))
+          ? `<div class="plan-box good"><div class="plan-header">☀️ 晴天推薦：${d.goodDay.title}</div><div class="spots-grid">${d.goodDay.spots.map(s => `<a class="spot-chip" href="${s.url}" target="_blank" rel="noopener">📍${s.name}</a>`).join("")}</div></div>` : "";
+        const rainHtml = (d.rainyDay && (weatherMode === "both" || weatherMode === "rain"))
+          ? `<div class="plan-box rain"><div class="plan-header">🌧️ 雨天備案：${d.rainyDay.title}</div><div class="spots-grid">${d.rainyDay.spots.length ? d.rainyDay.spots.map(s => `<a class="spot-chip" href="${s.url}" target="_blank" rel="noopener">📍${s.name}</a>`).join("") : '<span style="font-size:13px;color:#1E40AF;">於酒店或附近安排 Spa 放鬆休息</span>'}</div></div>` : "";
+        return `<article class="day-card">
+          <div class="day-header">
+            <div class="day-title-group">
+              <div class="date-badge"><span class="num">${d.date}</span><span class="wk">週${d.weekday}</span></div>
+              <div class="day-title"><h2>Day ${d.day}</h2><div class="day-theme">${d.theme}</div></div>
+            </div>
+            <div class="hotel-mini">🏨 ${d.hotel}</div>
+          </div>
+          <div class="day-body"><div class="section-label">🕒 時間表與打卡記錄</div><div class="timeline">${tlHtml}</div>${goodHtml}${rainHtml}</div>
+        </article>`;
+      }).join("");
+    }
+
+    function initMap() {
+      if (mapInstance) { setTimeout(() => mapInstance.invalidateSize(), 150); return; }
+      mapInstance = L.map("baliMap").setView([-8.55, 115.27], 10);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap" }).addTo(mapInstance);
+      const latlngs = routePoints.map(p => [p.lat, p.lng]);
+      latlngs.push([routePoints[0].lat, routePoints[0].lng]);
+      const line = L.polyline(latlngs, { color: "#0F766E", weight: 4, dashArray: "8, 8" }).addTo(mapInstance);
+      routePoints.forEach(p => {
+        L.marker([p.lat, p.lng]).addTo(mapInstance)
+          .bindPopup(`<b>${p.step}. ${p.label}</b><br>${p.note}<br><a href="${p.mapUrl}" target="_blank">📍 開啟 Google Maps</a>`);
+      });
+      routeBounds = line.getBounds().pad(0.18);
+      mapInstance.fitBounds(routeBounds);
+    }
+    function fitBaliRoute() { if (mapInstance && routeBounds) mapInstance.fitBounds(routeBounds); }
+    function focusStop(lat, lng) { if (mapInstance) mapInstance.setView([lat, lng], 13); }
+
+    document.getElementById("routeSteps").innerHTML = routePoints.map(p => `
+      <div class="route-step">
+        <div><strong>${p.step}. ${p.label}</strong><div style="font-size:12px;color:var(--muted);">${p.note}</div></div>
+        <div style="display:flex;gap:6px;flex-shrink:0;">
+          <button class="btn-outline" style="padding:5px 8px;font-size:11.5px;" onclick="focusStop(${p.lat},${p.lng})">定位</button>
+          <a class="btn-outline" style="padding:5px 8px;font-size:11.5px;" href="${p.mapUrl}" target="_blank">Maps</a>
+        </div>
+      </div>`).join("");
+
+    document.getElementById("exploreList").innerHTML = exploreData.map(e => `
+      <div class="card">
+        <span class="tag-area">${e.area}</span>
+        <h3>${e.title}</h3>
+        <p>${e.desc}</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+          <a class="spot-chip" href="${e.map}" target="_blank" rel="noopener">📍 Google Maps</a>
+          <a class="spot-chip" href="${e.link}" target="_blank" rel="noopener">🔗 ${e.linkText}</a>
+        </div>
+      </div>`).join("");
+
+    document.getElementById("mallList").innerHTML = malls.map(m => `<div class="card"><h3>${m.name}</h3><p>${m.desc}</p></div>`).join("");
+    document.getElementById("outletList").innerHTML = outlets.map(o => `<div class="card"><h3>${o.name}</h3><p>${o.desc}</p></div>`).join("");
+
+    function switchTab(tabName, btn) {
+      document.querySelectorAll(".tab-section").forEach(s => s.classList.remove("active"));
+      document.getElementById("tab-" + tabName).classList.add("active");
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      if (tabName === "map") initMap();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function toggleCalc(show) { document.getElementById("calcModal").classList.toggle("open", show); calcRate(); }
+    function setIdr(val) { document.getElementById("idrInput").value = val; calcRate(); }
+    function calcRate() {
+      const idr = parseFloat(document.getElementById("idrInput").value) || 0;
+      const rate = parseFloat(document.getElementById("rateInput").value) || 2050;
+      document.getElementById("hkdOut").textContent = "≈ HKD " + (idr / rate).toFixed(2);
+    }
+
+    renderPills(); renderItinerary(); updateProgress();
+  </script>
+</body>
+</html>
 
